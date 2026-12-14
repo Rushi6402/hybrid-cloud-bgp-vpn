@@ -1,5 +1,7 @@
 # hybrid-cloud-bgp-vpn
 
+![Architecture](docs/architecture.png)
+
 
 sed -i '1a\
 \
