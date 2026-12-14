@@ -3,11 +3,6 @@
 ![Architecture](docs/architecture.png)
 
 
-sed -i '1a\
-\
-![Architecture](docs/architecture.png)' README.md
-head -6 README.md
-
 On-prem <-> cloud VPC simulated on one Ubuntu host: dual WireGuard tunnels (primary wg0, backup wg1) + FRR eBGP failover. Docker + Ansible.
 
 ```mermaid
