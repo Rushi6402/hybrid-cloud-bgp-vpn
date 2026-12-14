@@ -1,0 +1,11 @@
+[Interface]
+Address = {{ vars['wg' ~ item ~ '_addr'] }}
+PrivateKey = {{ privkey.stdout }}
+ListenPort = {{ 51820 + item }}
+Table = off
+
+[Peer]
+PublicKey = {{ hostvars[peer].pubkey.stdout }}
+Endpoint = {{ peer_wan }}:{{ 51820 + item }}
+AllowedIPs = 0.0.0.0/0
+PersistentKeepalive = 5

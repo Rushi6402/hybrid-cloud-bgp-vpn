@@ -1,0 +1,50 @@
+- name: WireGuard keys
+  hosts: gateways
+  gather_facts: false
+  tasks:
+    - name: Key dir
+      file: { path: /etc/wireguard, state: directory, mode: "0700" }
+    - name: Generate private key
+      shell: umask 077 && wg genkey > /etc/wireguard/private.key
+      args: { creates: /etc/wireguard/private.key }
+    - name: Read private key
+      command: cat /etc/wireguard/private.key
+      register: privkey
+      changed_when: false
+      no_log: true
+    - name: Derive public key
+      shell: wg pubkey < /etc/wireguard/private.key
+      register: pubkey
+      changed_when: false
+
+- name: Tunnels + BGP
+  hosts: gateways
+  gather_facts: false
+  tasks:
+    - name: Render wg0/wg1 configs
+      template:
+        src: wg.conf.j2
+        dest: "/etc/wireguard/wg{{ item }}.conf"
+        mode: "0600"
+      loop: [0, 1]
+      no_log: true
+    - name: Bring tunnels up
+      shell: "ip link show wg{{ item }} >/dev/null 2>&1 || wg-quick up wg{{ item }}"
+      loop: [0, 1]
+      register: up
+      changed_when: "'interface' in up.stderr"
+    - name: Render FRR config
+      template:
+        src: frr.conf.j2
+        dest: /etc/frr/frr.conf
+        owner: frr
+        group: frr
+        mode: "0640"
+    - name: Load FRR config
+      shell: |
+        for i in $(seq 1 30); do
+          docker exec {{ inventory_hostname }} vtysh -c "show bgp summary" 2>&1 | grep -qE "not running|failed to connect" || break
+          sleep 1
+        done
+        docker exec {{ inventory_hostname }} vtysh -b
+      delegate_to: localhost

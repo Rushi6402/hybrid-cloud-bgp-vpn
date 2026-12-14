@@ -1,0 +1,63 @@
+x-router: &router
+  image: hybrid-router
+  build:
+    context: .
+    dockerfile: Dockerfile.router
+  cap_add: [NET_ADMIN, SYS_ADMIN]
+  sysctls:
+    - net.ipv4.ip_forward=1
+    - net.ipv4.conf.all.rp_filter=0
+    - net.ipv4.conf.default.rp_filter=0
+
+x-app: &app
+  image: alpine:3.20
+  cap_add: [NET_ADMIN]
+
+services:
+  gw-onprem:
+    <<: *router
+    container_name: gw-onprem
+    hostname: gw-onprem
+    networks:
+      net-onprem: { ipv4_address: 10.10.1.2 }
+      net-wan:    { ipv4_address: 172.30.0.10 }
+
+  app-onprem:
+    <<: *app
+    container_name: app-onprem
+    hostname: app-onprem
+    depends_on: [gw-onprem]
+    command: >
+      sh -c "apk add --no-cache iproute2 iputils curl iperf3 &&
+             ip route replace default via 10.10.1.2 &&
+             tail -f /dev/null"
+    networks:
+      net-onprem: { ipv4_address: 10.10.1.10 }
+
+  gw-cloud:
+    <<: *router
+    container_name: gw-cloud
+    hostname: gw-cloud
+    networks:
+      net-cloud: { ipv4_address: 10.20.1.2 }
+      net-wan:   { ipv4_address: 172.30.0.20 }
+
+  app-cloud:
+    <<: *app
+    container_name: app-cloud
+    hostname: app-cloud
+    depends_on: [gw-cloud]
+    command: >
+      sh -c "apk add --no-cache iproute2 iputils curl iperf3 &&
+             ip route replace default via 10.20.1.2 &&
+             tail -f /dev/null"
+    networks:
+      net-cloud: { ipv4_address: 10.20.1.10 }
+
+networks:
+  net-onprem:
+    ipam: { config: [{ subnet: 10.10.1.0/24, gateway: 10.10.1.1 }] }
+  net-cloud:
+    ipam: { config: [{ subnet: 10.20.1.0/24, gateway: 10.20.1.1 }] }
+  net-wan:
+    ipam: { config: [{ subnet: 172.30.0.0/24, gateway: 172.30.0.1 }] }

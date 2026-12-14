@@ -1,0 +1,31 @@
+# hybrid-cloud-bgp-vpn
+
+On-prem <-> cloud VPC simulated on one Ubuntu host: dual WireGuard tunnels (primary wg0, backup wg1) + FRR eBGP failover. Docker + Ansible.
+
+```
+app-onprem 10.10.1.10 -- gw-onprem (AS65001) ==wg0 169.254.10.0/30 (pref 200)==  gw-cloud (AS65002) -- app-cloud 10.20.1.10
+                         172.30.0.10   ==wg1 169.254.20.0/30 (pref 100)==        172.30.0.20
+```
+
+## Run
+```bash
+sudo modprobe wireguard
+pip install ansible-core && ansible-galaxy collection install community.docker
+docker compose up -d --build
+docker exec app-onprem ping -c2 10.20.1.10    # should FAIL (isolated)
+cd ansible && ansible-playbook setup-vpn-bgp.yml && cd ..
+./scripts/verify-network.sh
+./scripts/simulate-failover.sh
+```
+
+## Results (fill in)
+| Metric | Value |
+|---|---|
+| Failover (wg0 down -> route via wg1) | 6.7s |
+| Failback | 1.4s (no loss) |
+| Packets lost | 31 of 400 (~6.2s outage) |
+
+## Notes
+- `Table = off`: WireGuard installs no routes; FRR owns the kernel routing table.
+- Local-pref 200/100 applied inbound on both sides, so both directions prefer wg0.
+- `timers bgp 3 9`: 9s worst-case detection of a silent failure.

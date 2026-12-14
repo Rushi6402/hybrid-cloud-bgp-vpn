@@ -1,0 +1,33 @@
+BGP peers established: 2/2
+BGP table version is 4, local router ID is 10.10.1.2, vrf id 0
+Default local pref 100, local AS 65001
+Status codes:  s suppressed, d damped, h history, * valid, > best, = multipath,
+               i internal, r RIB-failure, S Stale, R Removed
+Nexthop codes: @NNN nexthop's vrf id, < announce-nh-self
+Origin codes:  i - IGP, e - EGP, ? - incomplete
+RPKI validation codes: V valid, I invalid, N Not found
+
+   Network          Next Hop            Metric LocPrf Weight Path
+*> 10.10.1.0/24     0.0.0.0                  0         32768 i
+*> 10.20.1.0/24     169.254.10.2             0    200      0 65002 i
+*                   169.254.20.2             0    100      0 65002 i
+
+Displayed  2 routes and 3 total paths
+--- kernel BGP routes
+10.20.1.0/24 nhid 12 via 169.254.10.2 dev wg0 metric 20 
+--- ping app-onprem -> app-cloud
+PING 10.20.1.10 (10.20.1.10) 56(84) bytes of data.
+64 bytes from 10.20.1.10: icmp_seq=1 ttl=62 time=1.55 ms
+64 bytes from 10.20.1.10: icmp_seq=2 ttl=62 time=9.17 ms
+64 bytes from 10.20.1.10: icmp_seq=3 ttl=62 time=2.62 ms
+
+--- 10.20.1.10 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 2117ms
+rtt min/avg/max/mdev = 1.549/4.446/9.171/3.369 ms
+--- WAN capture (expect only UDP 51820/51821, no ICMP)
+09:20:14.647190 IP 172.30.0.10.51820 > 172.30.0.20.51820: UDP, length 128
+09:20:14.648869 IP 172.30.0.20.51820 > 172.30.0.10.51820: UDP, length 128
+09:20:16.070218 IP 172.30.0.10.51820 > 172.30.0.20.51820: UDP, length 112
+09:20:16.071038 IP 172.30.0.20.51820 > 172.30.0.10.51820: UDP, length 112
+09:20:16.071059 IP 172.30.0.20.51820 > 172.30.0.10.51820: UDP, length 96
+09:20:16.071152 IP 172.30.0.10.51820 > 172.30.0.20.51820: UDP, length 96

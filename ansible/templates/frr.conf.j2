@@ -1,0 +1,28 @@
+frr defaults traditional
+hostname {{ inventory_hostname }}
+log syslog informational
+service integrated-vtysh-config
+!
+route-map PRIMARY-IN permit 10
+ set local-preference 200
+!
+route-map BACKUP-IN permit 10
+ set local-preference 100
+!
+router bgp {{ asn }}
+ bgp router-id {{ router_id }}
+ no bgp ebgp-requires-policy
+ timers bgp 3 9
+ neighbor {{ peer0_ip }} remote-as {{ peer_asn }}
+ neighbor {{ peer0_ip }} description primary-wg0
+ neighbor {{ peer0_ip }} timers connect 5
+ neighbor {{ peer1_ip }} remote-as {{ peer_asn }}
+ neighbor {{ peer1_ip }} description backup-wg1
+ neighbor {{ peer1_ip }} timers connect 5
+ !
+ address-family ipv4 unicast
+  network {{ lan }}
+  neighbor {{ peer0_ip }} route-map PRIMARY-IN in
+  neighbor {{ peer1_ip }} route-map BACKUP-IN in
+ exit-address-family
+!
