@@ -8,9 +8,16 @@ head -6 README.md
 
 On-prem <-> cloud VPC simulated on one Ubuntu host: dual WireGuard tunnels (primary wg0, backup wg1) + FRR eBGP failover. Docker + Ansible.
 
-```
-app-onprem 10.10.1.10 -- gw-onprem (AS65001) ==wg0 169.254.10.0/30 (pref 200)==  gw-cloud (AS65002) -- app-cloud 10.20.1.10
-                         172.30.0.10   ==wg1 169.254.20.0/30 (pref 100)==        172.30.0.20
+```mermaid
+flowchart LR
+  subgraph A["On-Prem DC - AS 65001 - 10.10.1.0/24"]
+    AO["app-onprem<br/>10.10.1.10"] --- GO["gw-onprem<br/>10.10.1.2 / 172.30.0.10"]
+  end
+  subgraph B["Cloud VPC - AS 65002 - 10.20.1.0/24"]
+    GC["gw-cloud<br/>10.20.1.2 / 172.30.0.20"] --- AC["app-cloud<br/>10.20.1.10"]
+  end
+  GO == "wg0 169.254.10.0/30 - primary - LocPref 200" ==> GC
+  GO -. "wg1 169.254.20.0/30 - backup - LocPref 100" .-> GC
 ```
 
 ## Run
